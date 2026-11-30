@@ -128,6 +128,9 @@
     { q: "台湾の vTaiwan で、意見を集めるのに使った道具は？", ans: "Polis（意見マップ）", ng: ["二次投票の投票用紙", "電話の世論調査"], src: "vtw" },
     { q: "台湾の vTaiwan は、だれとだれが話し合うしくみ？", ans: "市民と政府", ng: ["政府の中の人だけ", "会社どうしだけ"], src: "vtw" },
     { q: "2019年、アメリカのコロラド州の議員たちが二次投票で決めたのは？", ans: "予算を使う法案の優先順位", ng: ["州知事を選ぶ選挙", "州の旗のデザイン"], src: "colo" },
+    { q: "台湾の vTaiwan は、2014年のひまわり運動のあと、どんな人たちと作られた？", ans: "g0v という市民の技術者の集まり", ng: ["外国の大きな会社", "国の軍隊"], src: "vtw" },
+    { q: "コロラド州の議員たちの二次投票で、法案の順番はどうなった？", ans: "優先する順番がはっきりした", ng: ["全部が同じ点になった", "投票がやり直しになった"], src: "colo" },
+    { q: "コロラド州の議員たちの二次投票の結果に、決まりとしての力はあった？", ans: "なかった（参考として使った）", ng: ["あった（そのまま法律になった）", "州知事がひとりで決めた"], src: "colo" },
   ];
   function jireiQ() {
     return (R) => {
@@ -190,7 +193,7 @@
     const label = rows.map((r) => `${r.t}：A ${r.a}%・B ${r.b}%`).join("。");
     const bar = (y, v, c, mk) => `<text x="16" y="${y + 13}" font-size="13" fill="#20204a" font-weight="700">${mk}</text><rect x="44" y="${y}" width="200" height="16" rx="4" fill="#fff" stroke="#20204a" stroke-width="1.2"/><rect x="44" y="${y}" width="${v * 2}" height="16" rx="4" fill="${c}"/><text x="252" y="${y + 13}" font-size="13" fill="#20204a" font-weight="700">${v}%</text>`;
     const body = rows.map((r, i) => { const y = 28 + i * 64; return `<text x="16" y="${y + 6}" font-size="14" fill="#20204a" font-weight="900">${esc(r.t)}</text>${bar(y + 14, r.a, "#3b6fd8", "A")}${bar(y + 34, r.b, "#e07a22", "B")}`; }).join("");
-    return `<svg viewBox="0 0 320 ${h}" role="img" aria-label="賛成の割合の表。${esc(label)}${sizes ? `。Aは${sizes[0]}人・Bは${sizes[1]}人` : ""}"><rect width="320" height="${h}" fill="#f6f4ff"/><text x="16" y="18" font-size="12" fill="#4a4a70">賛成の割合（作り話の町）${sizes ? `　A ${sizes[0]}人・B ${sizes[1]}人` : ""}</text>${body}</svg>`;
+    return `<svg viewBox="0 0 320 ${h}" role="img" data-a11y-say aria-label="賛成の割合の表。${esc(label)}${sizes ? `。Aは${sizes[0]}人・Bは${sizes[1]}人` : ""}"><rect width="320" height="${h}" fill="#f6f4ff"/><text x="16" y="18" font-size="12" fill="#4a4a70">賛成の割合（作り話の町）${sizes ? `　A ${sizes[0]}人・B ${sizes[1]}人` : ""}</text>${body}</svg>`;
   }
   const ROWS_WHY = "Polis は、どのグループも賛成が多い意見を「合意の意見」として見せる（compdemocracy.org）。";
   // 橋わたし（どちらも賛成が多い）を選ぶ・分かれた意見を選ぶ

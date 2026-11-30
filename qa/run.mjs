@@ -17,7 +17,7 @@ const results = [];
 const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail: String(detail).slice(0, 400) });
 const firstClose = async (q) => { if (await q.locator("#howto[open]").count()) await q.click("#howto-ok"); if (await q.evaluate(() => !!(window.Core && Core.coach && Core.coach.active()))) { await q.evaluate(() => { Core.coach.leave(); scrollTo(0, 0); }); await q.waitForTimeout(100); } }; // はじめての練習の吹き出しをやめてホームへ（sync-template の migrateFirstQa が足した）
 const G = createRequire(import.meta.url)(path.join(root, "data.js"));
-const PIN = "j-rei:1:kotei"; // 第1回の1問目とお題（変わったら過去の日の問題が変わった印）
+const PIN = "j-rei:2:kotei"; // 第1回の1問目とお題（変わったら過去の日の問題が変わった印。公開前の 11/30 に実例を足して 1→2。公開後は JIREI の末尾に足しても変わるので、足すときは日の問題を変えない作りにする）
 // ---- 1. 問題の作り方（ブラウザを使わない）----
 // 出典の URL（ゲームとは別に書いた表。2026-11-30 に読んだ。共有フォルダ games/iken-map-research.md）
 const TSRC = {
@@ -28,7 +28,7 @@ const TSRC = {
   colo: "https://www.radicalxchange.org/wiki/colorado-qv/",
 };
 // 使われた例の答え（ページに書いてあること：vTaiwan は市民と政府の話し合い・2015年8月に Uber・Polis を使う。コロラド州は2019年に予算の法案の優先順位）
-const TJIREI = { "2015年8月": "配車サービス（Uber）のきまり", "意見を集めるのに使った道具": "Polis（意見マップ）", "だれとだれ": "市民と政府", "コロラド州": "予算を使う法案の優先順位" };
+const TJIREI = { "2015年8月": "配車サービス（Uber）のきまり", "意見を集めるのに使った道具": "Polis（意見マップ）", "だれとだれ": "市民と政府", "2019年": "予算を使う法案の優先順位", "2014年": "g0v という市民の技術者の集まり", "順番はどうなった": "優先する順番がはっきりした", "決まりとしての力": "なかった（参考として使った）" };
 // どのしくみ？：種類ごとの答え
 const TWHICH = { "w-polis": "意見マップ（Polis）", "w-qv": "二次投票", "w-maj": "1人1票の多数決" };
 const num = (re, t) => { const m = t.match(re); return m ? +m[1] : NaN; };
@@ -55,7 +55,7 @@ const rowsOf = (v) => v.replace(/^\d+:/, "").split("/").map((x) => { const p = x
         else why.push("知らない二次投票の種類");
       } else if (P.type === "rows") {
         const rs = rowsOf(P.v), br = rs.filter((r) => r.a >= 50 && r.b >= 50), sp = rs.filter((r) => (r.a >= 50) !== (r.b >= 50)), want = k.id === "r-br" ? br : sp;
-        if (rs.length !== 3 || want.length !== 1 || want[0].t !== P.ans || !P.svg || !rs.every((r) => P.svg.includes(`${r.a}%`) && P.svg.includes(`${r.b}%`))) why.push("表の答えがちがう");
+        if (rs.length !== 3 || want.length !== 1 || want[0].t !== P.ans || !P.svg || !rs.every((r) => P.svg.includes(`${r.a}%`) && P.svg.includes(`${r.b}%`))) why.push("表の答えがちがう"); if (P.svg) { const al = (P.svg.match(/^<svg [^>]*data-a11y-say[^>]*aria-label="([^"]*)"/) || [])[1] || ""; if (!rs.every((r) => al.includes(`A ${r.a}%・B ${r.b}%`))) why.push("表の割合が読み上げに入っていない（CodeRabbit iken-map#1）"); }
       } else if (P.type === "near") {
         const [tid, vs] = P.v.split(":"), th = G.THEME_BY[tid], ops = th.ops.filter((o) => o.k !== "br"); let a = 0, b = 0;
         ops.forEach((o, i) => { const yes = vs[i] === "0"; if (yes === o.a >= 50) a++; if (yes === o.b >= 50) b++; });
@@ -74,8 +74,8 @@ const rowsOf = (v) => v.replace(/^\d+:/, "").split("/").map((x) => { const p = x
     }
   }
   check(`問題：${G.KINDS.length}種類×${N}問で、選び肢3つ・答えは1つ・答えが別に書いた決め方と同じ・出典がある`, Object.keys(bad).length === 0, JSON.stringify(bad));
-  const total = Object.values(seen).reduce((a, s) => a + s.size, 0), few = G.KINDS.filter((k) => k.id !== "j-rei" && seen[k.id].size < 12).map((k) => `${k.id}:${seen[k.id].size}`);
-  check("問題の数：全部で300通り以上・使われた例のほかは12通り以上（好きなだけ遊んでも同じ問題が続かない。game-dev.md F6）", total >= 300 && few.length === 0 && seen["j-rei"].size === G.JIREI.length, `${total}通り ${few.join(",")}`);
+  const total = Object.values(seen).reduce((a, s) => a + s.size, 0), few = G.KINDS.filter((k) => (k.id === "j-rei" ? 5 : 12) > seen[k.id].size).map((k) => `${k.id}:${seen[k.id].size}`);
+  check("問題の数：全部で300通り以上・使われた例のほかは12通り以上・どの種類も練習の5問ぶん以上（考え帳の練習は1種類だけで5問。CodeRabbit iken-map#1。好きなだけ遊んでも同じ問題が続かない。game-dev.md F6）", total >= 300 && few.length === 0 && seen["j-rei"].size === G.JIREI.length, `${total}通り ${few.join(",")}`);
   check("問題：種類は13（やさしい5・ふつう4・むずかしい4）", G.KINDS.length === 13 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "5,4,4");
   const g2 = new Set(G.KINDS.flatMap((k) => [...Array(200)].map((_, j) => G.make(`${k.id}|g${j}`).grp)).filter(Boolean));
   check("2段目の答えは「人数の多いグループだけで決まる」と「思いの強さが票に出ない」の2つが出る", g2.has("tasu") && g2.has("tsuyo") && g2.size === 2, [...g2].join());
