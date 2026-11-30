@@ -1,0 +1,23 @@
+{
+  "name": "みんなの意見マップ",
+  "short_name": "意見マップ",
+  "description": "賛成・反対を押して意見マップに自分を置き、橋わたしの意見と二次投票を体験する",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1eefa",
+  "theme_color": "#f1eefa",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
