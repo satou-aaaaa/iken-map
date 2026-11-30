@@ -283,7 +283,7 @@
     K("g-br", 2, ["polis", "grp"], "人数がちがっても橋わたし", "Bの帯も半分より長い意見は？", KEY_G, "", gicQ("br")),
     K("g-all", 2, ["polis", "grp"], "全体の多数と橋わたし", "人数の多いAの帯が長い意見は？", KEY_G, "", gicQ("all")),
     K("q-left", 2, "qv", "残りの持ち点", "2つの話題の点をそれぞれ出して、足します。", KEY_C, "", leftQ()),
-    K("q-fit", 2, "qv", "持ち点におさめる", "選び肢ごとに、点を足します。", KEY_C, "", fitQ()),
+    K("q-fit", 2, "qv", "持ち点におさめる", "答えごとに、点を足します。", KEY_C, "", fitQ()),
   ];
   const BY = Object.fromEntries(KINDS.map((k) => [k.id, k]));
   const kindsOf = (lv, date) => KINDS.filter((k) => k.lv === lv && (!date || !k.since || k.since <= date)).map((k) => k.id);
