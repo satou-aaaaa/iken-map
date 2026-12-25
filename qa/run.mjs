@@ -115,6 +115,12 @@ const rowsOf = (v) => v.replace(/^\d+:/, "").split("/").map((x) => { const p = x
   }
   check("今日の5問（やさしい2・ふつう2・むずかしい1、種類は重ねない）と上級（むずかしい3・今日のむずかしいと別）を3年分作れる", bad.length === 0, bad.slice(0, 5).join(","));
   check(`2か月のうちに${G.KINDS.length}種類が全部出る・前の日と同じ組の日が少ない`, cover.size === G.KINDS.length && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
+  { // 正解の選び肢が、ほかの選び肢よりいつも長い、ということにならない（2027-01-02 から。2026-12-22 game-fun：jirei 27/40・rows 43/90）
+    const longest = (P) => P.ans.length > Math.max(...P.opts.filter((x) => x !== P.ans).map((x) => x.length));
+    const rate = {}; let dup = false;
+    for (const k of ["j-rei", "r-br", "r-sp"]) { let n = 0; for (let i = 0; i < 1500; i++) { const P = G.make(`${k}|2027-02-${String(1 + (i % 28)).padStart(2, "0")}:l${i}`); if (new Set(P.opts).size !== P.opts.length || !P.opts.includes(P.ans)) dup = true; if (longest(P)) n++; } rate[k] = n / 1500; }
+    check("正解だけがいちばん長い問いが4割以下（使われた例・橋わたし・分かれた意見。2027-01-02 から）・選び肢は重ならない", !dup && Object.values(rate).every((r) => r <= 0.4), JSON.stringify(rate));
+  }
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-30 に作ったもの）
   const P0 = G.make(G.dailyTags("2026-11-30")[0]);
   check("第1回（2026-11-30）の1問目と話し合いのお題が作ったときのまま（並べ替え・削除で過去の日の問題を変えない）", `${P0.kind}:${P0.v}:${G.themeOf("2026-11-30")}` === PIN, `${P0.kind}:${P0.v}:${G.themeOf("2026-11-30")}`);

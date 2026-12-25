@@ -132,10 +132,19 @@
     { q: "コロラド州下院の会派の二次投票で、法案の順番はどうなった？", ans: "優先する順番がはっきりした", ng: ["全部が同じ点になった", "投票がやり直しになった"], src: "colo" },
     { q: "コロラド州下院の会派の二次投票の結果に、決まりとしての力はあった？", ans: "なかった（参考として使った）", ng: ["あった（そのまま法律になった）", "州知事がひとりで決めた"], src: "colo" },
   ];
+  // 正解がいちばん長い問い（1・4・5・6番目）は、まちがいの選び肢を正解と同じくらいの長さの言い方にする（2027-01-02 から。2026-12-22 game-fun：正解だけがいちばん長い 27/40）。JIREI と同じ並び。null は今までのまま
+  const NG_FROM = "2027-01-02";
+  const ngFix = (tag) => { const m = /(\d{4}-\d\d-\d\d)/.exec(String(tag)); return !m || m[1] >= NG_FROM; };
+  const JIREI_NG2 = [
+    ["小学校の夏休みの長さをのばす案", "新しい国の祝日をふやす法律の案"], null, null,
+    ["州知事を決める選挙の日どり", "州の旗のデザインを変える案"],
+    ["外国の大きな会社で働く人たち", "国の軍隊の中でも技術にくわしい人たち"],
+    ["全部の法案が同じ点になった", "投票がもういちどやり直しになった"], null,
+  ];
   function jireiQ() {
-    return (R) => {
-      const i = ri(R, 0, JIREI.length - 1), j = JIREI[i];
-      return { type: "jirei", media: "使われた例", ask: "どれ？", q: j.q, opts: shuffle(R, [j.ans, ...j.ng]), ans: j.ans, grp: null, g2: [], ask2: "", gwhy: "", src2: j.src, v: String(i) };
+    return (R, lv, fx) => {
+      const i = ri(R, 0, JIREI.length - 1), j = JIREI[i], ng = (fx && JIREI_NG2[i]) || j.ng;
+      return { type: "jirei", media: "使われた例", ask: "どれ？", q: j.q, opts: shuffle(R, [j.ans, ...ng]), ans: j.ans, grp: null, g2: [], ask2: "", gwhy: "", src2: j.src, v: String(i) };
     };
   }
 
@@ -198,16 +207,24 @@
   const ROWS_WHY = "Polis は、どのグループも賛成が多い意見を「合意の意見」として見せる（compdemocracy.org）。";
   // 橋わたし（どちらも賛成が多い）を選ぶ・分かれた意見を選ぶ
   function rowsQ(want) {
-    return (R) => {
+    return (R, lv, fx) => {
       const br = ALLOPS.filter((o) => o.k === "br"), sp = ALLOPS.filter((o) => o.k !== "br");
-      const b0 = br[ri(R, 0, br.length - 1)], s0 = sp[ri(R, 0, sp.length - 1)], l0 = LOW[ri(R, 0, LOW.length - 1)];
-      const j = () => ri(R, -5, 5);
-      const rows = shuffle(R, [
-        { t: b0.t, a: clamp(b0.a + j()), b: clamp(b0.b + j()), k: "br" },
-        { t: s0.t, a: clamp(s0.a + j()), b: clamp(s0.b + j()), k: "sp" },
-        { t: l0, a: ri(R, 10, 30), b: ri(R, 10, 30), k: "low" },
-      ]);
-      const ans = rows.find((r) => r.k === (want === "br" ? "br" : "sp")).t;
+      const j = () => ri(R, -5, 5), ak = want === "br" ? "br" : "sp";
+      // fx：正解の意見の文が3つの中でいちばん長いのは3回に1回にする（2027-01-02 から。2026-12-22 game-fun：rows 43/90）
+      const wantLong = fx ? R() < 1 / 3 : true;
+      let rows;
+      for (let tr = 0; tr < 40; tr++) {
+        const b0 = br[ri(R, 0, br.length - 1)], s0 = sp[ri(R, 0, sp.length - 1)], l0 = LOW[ri(R, 0, LOW.length - 1)];
+        rows = shuffle(R, [
+          { t: b0.t, a: clamp(b0.a + j()), b: clamp(b0.b + j()), k: "br" },
+          { t: s0.t, a: clamp(s0.a + j()), b: clamp(s0.b + j()), k: "sp" },
+          { t: l0, a: ri(R, 10, 30), b: ri(R, 10, 30), k: "low" },
+        ]);
+        if (!fx) break;
+        const a = rows.find((r) => r.k === ak).t.length, o = Math.max(...rows.filter((r) => r.k !== ak).map((r) => r.t.length));
+        if ((a > o) === wantLong) break;
+      }
+      const ans = rows.find((r) => r.k === ak).t;
       return {
         type: "rows", media: "票の表", ask: want === "br" ? "どのグループも賛成が多い意見は？" : "グループで意見が分かれたのは？",
         q: want === "br" ? "町の話し合いの票。どのグループも賛成が多い「橋わたしの意見」をさがす。" : "町の話し合いの票。Aは賛成が多いのにBは反対が多い（またはその逆）意見をさがす。",
@@ -300,7 +317,7 @@
   function make(tag) {
     const [kind] = String(tag).split("|"), k = Object.prototype.hasOwnProperty.call(BY, kind) ? BY[kind] : null;
     if (!k) return null;
-    const p = k.make(rng(seedOf(tag)), k.lv);
+    const p = k.make(rng(seedOf(tag)), k.lv, ngFix(tag));
     if (!p) return null;
     const src = p.src2 ? [SRC[p.src2]] : k.src.map((s) => SRC[s]);
     return { tag, kind, lv: k.lv, name: k.name, look: k.look, key: k.key, why: k.why, ...p, src };
