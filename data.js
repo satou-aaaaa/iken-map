@@ -165,6 +165,18 @@
       return { type: "cost", media: "二次投票", ask: "いちばん多くて何票？", q: `${nm}の持ち点は${N}点。全部を${tp}の話題1つに使う。（n票は n×n 点）`, opts: shuffle(R, [`${n}票`, `${n + 1}票`, `${n - 1}票`]), ans: `${n}票`, grp: null, g2: [], ask2: "", gwhy: "", why: `${n}票は${n * n}点、${n + 1}票は${(n + 1) * (n + 1)}点。${N}点で入れられるのは${n}票まで。`, v: `${N}:${nm}:${tp}` };
     };
   }
+  // 3つ目の話題に入れられる票（2026-12-28 から出る。n票は n×n 点・残りの持ち点を出して、2回かけるの逆をする）
+  function threeQ() {
+    return (R) => {
+      let N, x, y, rest, z, tries = 0;
+      do { N = ri(R, 5, 12) * 10; x = ri(R, 2, 6); y = ri(R, 2, 6); rest = N - x * x - y * y; z = Math.floor(Math.sqrt(Math.max(rest, 0))); tries++; } while ((z < 3 || z === x || z === y) && tries < 80);
+      if (z < 3) { N = 100; x = 3; y = 4; rest = 75; z = 8; }
+      const [t1, t2, t3] = pickN(R, TOPICS, 3), nm = NAMES[ri(R, 0, NAMES.length - 1)];
+      const below = ri(R, 0, 2), wrong = [...[z - 1, z - 2].slice(0, below), ...[z + 1, z + 2].slice(0, 2 - below)];
+      const opts = shuffle(R, [z, ...wrong].map((v) => `${v}票`));
+      return { type: "cost", media: "二次投票", ask: `${t3}にいちばん多くて何票？`, q: `${nm}の持ち点は${N}点。${t1}に${x}票、${t2}に${y}票入れた。のこりの点を全部、${t3}に使う。（n票は n×n 点）`, opts, ans: `${z}票`, grp: "tsuyo", g2: G3.slice(), ask2: "二次投票が、1人1票とちがう所は？", gwhy: Q_WHY2, why: `${x}票は${x * x}点、${y}票は${y * y}点で、のこりは${rest}点。${z}票は${z * z}点、${z + 1}票は${(z + 1) * (z + 1)}点なので、${z}票まで。`, v: `${N}:${x}:${y}:${z}` };
+    };
+  }
   const Q_WHY2 = "二次投票は、思いの強さを票にあらわせる。1人1票では、強く思う人も同じ1票（RadicalxChange）。";
   // 2つの話題に入れたあとの、残りの持ち点
   function leftQ() {
@@ -265,15 +277,15 @@
       rows = shuffle(R, rows);
       const sizes = [nA, 100 - nA], all = (r) => Math.round((r.a * sizes[0] + r.b * sizes[1]) / 100);
       const X = rows.find((r) => r.k === "big"), Y = rows.find((r) => r.k === "br");
-      const wantBr = want === "br", ans = wantBr ? Y.t : X.t;
+      const Z = rows.find((r) => r.k === "b"), wantSm = want === "sm", wantBr = want === "br", ans = wantSm ? Z.t : wantBr ? Y.t : X.t;
       return {
         type: "gic", media: "人数のちがうグループ", svg: tableSvg(rows, sizes),
-        ask: wantBr ? "どのグループも賛成しやすい意見は？" : "町全体で賛成がいちばん多い意見は？",
-        q: wantBr ? `Aは${sizes[0]}人、Bは${sizes[1]}人。Polis のように、どのグループも賛成しやすい意見をさがす。` : `Aは${sizes[0]}人、Bは${sizes[1]}人。町全体で数えると、賛成がいちばん多い意見は？`,
+        ask: wantSm ? "全体では半分に届かないが、Bは半分より賛成する意見は？" : wantBr ? "どのグループも賛成しやすい意見は？" : "町全体で賛成がいちばん多い意見は？",
+        q: wantSm ? `Aは${sizes[0]}人、Bは${sizes[1]}人。町全体の賛成は半分に届かないのに、人数の少ないBでは半分より多く賛成する意見は？` : wantBr ? `Aは${sizes[0]}人、Bは${sizes[1]}人。Polis のように、どのグループも賛成しやすい意見をさがす。` : `Aは${sizes[0]}人、Bは${sizes[1]}人。町全体で数えると、賛成がいちばん多い意見は？`,
         opts: rows.map((r) => r.t), ans, grp: "tasu", g2: G3.slice(),
-        ask2: wantBr ? "グループごとに見るのは、何をふせぐため？" : "全体の数だけで決めると、起きやすいことは？",
+        ask2: wantBr || wantSm ? "グループごとに見るのは、何をふせぐため？" : "全体の数だけで決めると、起きやすいことは？",
         gwhy: "Polis のグループの合意は、どのグループの賛成も合わせて見る。人数の多いグループだけで決まらないようにするため（compdemocracy.org）。",
-        why: `町全体の賛成：${rows.map((r) => `${r.t} 約${all(r)}%`).join("・")}。${wantBr ? `${Y.t}は、AもBも半分より多い。` : `${X.t}は、人数の多いAの賛成で全体が多くなった。Bは反対が多い。`}`,
+        why: `町全体の賛成：${rows.map((r) => `${r.t} 約${all(r)}%`).join("・")}。${wantSm ? `${Z.t}は、Bで${Z.b}%と半分より多いが、人数の多いAで${Z.a}%と少ないので、全体は半分に届かない。` : wantBr ? `${Y.t}は、AもBも半分より多い。` : `${X.t}は、人数の多いAの賛成で全体が多くなった。Bは反対が多い。`}`,
         v: `${nA}:` + rows.map((r) => `${r.t}:${r.a}:${r.b}`).join("/"),
       };
     };
@@ -281,6 +293,7 @@
 
   // id：種類、lv：難しさ、name：帳に出す名前、look：1回目のヒント、key：2回目のヒント、why：説明、src：出典、make：問題を作る
   const K = (id, lv, src, name, look, key, why, make) => ({ id, lv, src: [].concat(src), name, look, key, why, make });
+  const HARD_ADD = "2026-12-28";
   const KEY_W = "Polis は意見と賛成・反対、二次投票は持ち点、多数決は1人1票。";
   const KEY_C = "n票は n×n 点。3票なら 3×3＝9点。";
   const KEY_R = "Aの帯もBの帯も、半分（50%）より長い意見をさがします。";
@@ -304,6 +317,9 @@
     K("g-all", 2, ["polis", "grp"], "全体の多数と橋わたし", "人数の多いAの帯が長い意見は？", KEY_G, "", gicQ("all")),
     K("q-left", 2, "qv", "残りの持ち点", "2つの話題の点をそれぞれ出して、足します。", KEY_C, "", leftQ()),
     K("q-fit", 2, "qv", "持ち点におさめる", "答えごとに、点を足します。", KEY_C, "", fitQ()),
+    // 2026-12-28 から出る（since）。ページの表・決まりの問い方を変えただけで、新しい事実は足していない
+    { ...K("g-sm", 2, ["polis", "grp"], "人数の少ないグループの賛成", "Bは半分より賛成、全体は半分に届かない意見は？", KEY_G, "", gicQ("sm")), since: HARD_ADD },
+    { ...K("q-three", 2, "qv", "3つ目に入れられる票", "2つに入れた点を引いて、のこりで何票か。", KEY_C, "", threeQ()), since: HARD_ADD },
   ];
   const BY = Object.fromEntries(KINDS.map((k) => [k.id, k]));
   const kindsOf = (lv, date) => KINDS.filter((k) => k.lv === lv && (!date || !k.since || k.since <= date)).map((k) => k.id);
@@ -324,13 +340,21 @@
   }
   // 同じ問題かを見分ける鍵（種類・言い方・選び肢の組・2段目）
   const keyOf = (P) => `${P.kind}:${P.q}:${P.opts.slice().sort().join("/")}:${P.ask2}:${P.v}`;
+  // part:hardPick:begin（shared-workflows の template/parts/data/hardPick.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
+  function hardPick(date, pool, extra, n) { const ord = (a) => a.slice().sort((x, y) => seedOf("hard-order:" + x) - seedOf("hard-order:" + y)), p = ord(pool), e = ord(extra || []); while (p.length < 2 * n && e.length) p.push(e.shift()); const s = (Math.floor(Date.parse(date) / 864e5) * n) % p.length; return Array.from({ length: Math.min(n, p.length) }, (_, i) => p[(s + i) % p.length]); }
+  // part:hardPick:end
+  // 2026-12-28 から上級の種類は前の日と重ならないよう回して選ぶ（上級が前の日と同じ種類 63%。5種類から3つをでたらめに選ぶと6割重なる）。
+  // 足りない種類は「ふつう」から足す。今日のむずかしい1問は上級の3種類のほかから選ぶ。過去の日の問題は変えない
+  const HARD_ROT_FROM = "2026-12-28";
+  const hardWin = (date) => hardPick(date, kindsOf(2, date), kindsOf(1, date), 3);
   // 今日の5問（やさしい2・ふつう2・むずかしい1）。種類は重ねない
   function dailyTags(date) {
-    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0, date), 2), n = pickN(R, kindsOf(1, date), 2), h = pickN(R, kindsOf(2, date), 1);
+    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0, date), 2), n = pickN(R, kindsOf(1, date), 2), h = pickN(R, date >= HARD_ROT_FROM ? kindsOf(2, date).filter((x) => !hardWin(date).includes(x)) : kindsOf(2, date), 1);
     return [...e, ...n, ...h].map((id, i) => `${id}|${date}:d${i}`);
   }
   // 上級の3問（むずかしいだけ・今日の5問のむずかしいとは別の種類）
   function hardTags(date) {
+    if (date >= HARD_ROT_FROM) return hardWin(date).map((id, i) => `${id}|${date}:h${i}`);
     const dh = dailyTags(date)[4].split("|")[0], R = rng(seedOf("hard:" + date)), h = pickN(R, kindsOf(2, date).filter((x) => x !== dh), 3);
     return h.map((id, i) => `${id}|${date}:h${i}`);
   }

@@ -1,4 +1,4 @@
-// みんなの意見マップの検査。考える問題の作り方（13種類×3000問：選び肢・答えは1つ・答えが別に書いた決め方と同じ・出典がある）・
+// みんなの意見マップの検査。考える問題の作り方（15種類×3000問：選び肢・答えは1つ・答えが別に書いた決め方と同じ・出典がある）・
 // 町の話し合いの進み方（5つの意見・A と B のどちらに近いか・橋わたしの意見）・今日の回と上級の組み方（3年分）・とことんの並び（何百回作って1回の中で重ならない）・通しで遊ぶ・
 // まちがい・ヒント・続きから・上級・練習・とことん・考え帳・実績・カレンダー・あとから・文字の大きさ・言い方（町と数字は作り話と書く）・スマホ幅・PWA・引き継ぎ・見やすさを確かめる。
 // 使い方: node qa/run.mjs   失敗があれば終了コード 1。結果は qa-report/report.md。
@@ -52,6 +52,7 @@ const rowsOf = (v) => v.replace(/^\d+:/, "").split("/").map((x) => { const p = x
         else if (k.id === "q-max") { const M = num(/持ち点は(\d+)点/, P.q); let n = 0; while ((n + 1) * (n + 1) <= M) n++; if (P.ans !== `${n}票`) why.push("入れられる票がちがう"); }
         else if (k.id === "q-left") { const M = num(/持ち点は(\d+)点/, P.q), vs = [...P.q.matchAll(/に(\d+)票/g)].map((m) => +m[1]); const l = M - vs.reduce((a, v) => a + v * v, 0); if (vs.length !== 2 || l < 0 || P.ans !== `${l}点`) why.push("残りの点がちがう"); }
         else if (k.id === "q-fit") { const M = num(/持ち点は(\d+)点/, P.q), fit = P.opts.filter((o) => [...o.matchAll(/(\d+)票/g)].reduce((a, m) => a + m[1] * m[1], 0) <= M); if (fit.length !== 1 || fit[0] !== P.ans) why.push("おさまる入れ方が1つでない"); }
+        else if (k.id === "q-three") { const M = num(/持ち点は(\d+)点/, P.q), vs = [...P.q.matchAll(/に(\d+)票/g)].map((m) => +m[1]), l = M - vs.reduce((a, v) => a + v * v, 0); let n = 0; while ((n + 1) * (n + 1) <= l) n++; if (vs.length !== 2 || l < 1 || n < 3 || P.ans !== `${n}票` || P.opts.some((o) => !/^\d+票$/.test(o))) why.push("3つ目に入れられる票がちがう"); }
         else why.push("知らない二次投票の種類");
       } else if (P.type === "rows") {
         const rs = rowsOf(P.v), br = rs.filter((r) => r.a >= 50 && r.b >= 50), sp = rs.filter((r) => (r.a >= 50) !== (r.b >= 50)), want = k.id === "r-br" ? br : sp;
@@ -64,7 +65,8 @@ const rowsOf = (v) => v.replace(/^\d+:/, "").split("/").map((x) => { const p = x
       } else if (P.type === "gic") {
         const nA = +P.v.split(":")[0], rs = rowsOf(P.v), all = rs.map((r) => (r.a * nA + r.b * (100 - nA)) / 100), pr = rs.map((r) => r.a * r.b);
         const iAll = all.indexOf(Math.max(...all)), iPr = pr.indexOf(Math.max(...pr));
-        if (iAll === iPr || P.ans !== rs[k.id === "g-br" ? iPr : iAll].t || !(rs[iPr].a >= 50 && rs[iPr].b >= 50) || rs[iAll].b >= 50) why.push("人数のちがうグループの答えがちがう");
+        if (k.id === "g-sm") { const sm = rs.filter((r, i) => r.b >= 50 && all[i] < 50); if (sm.length !== 1 || sm[0].t !== P.ans || !(rs[iPr].a >= 50 && rs[iPr].b >= 50)) why.push("全体は半分に届かずBは半分より多い意見が1つでない"); }
+        else if (iAll === iPr || P.ans !== rs[k.id === "g-br" ? iPr : iAll].t || !(rs[iPr].a >= 50 && rs[iPr].b >= 50) || rs[iAll].b >= 50) why.push("人数のちがうグループの答えがちがう");
         if (P.grp !== "tasu") why.push("2段目がちがう");
       } else why.push("知らない形");
       if (P.type !== "near" && (P.type === "cost" ? new RegExp("(^|[^0-9])" + P.ans).test(P.q) : P.q.includes(P.ans))) why.push("問いに答えが出ている"); // 数の答えは、ほかの数の一部（40点の0点）を数えない
@@ -76,7 +78,11 @@ const rowsOf = (v) => v.replace(/^\d+:/, "").split("/").map((x) => { const p = x
   check(`問題：${G.KINDS.length}種類×${N}問で、選び肢3つ・答えは1つ・答えが別に書いた決め方と同じ・出典がある`, Object.keys(bad).length === 0, JSON.stringify(bad));
   const total = Object.values(seen).reduce((a, s) => a + s.size, 0), few = G.KINDS.filter((k) => (k.id === "j-rei" ? 5 : 12) > seen[k.id].size).map((k) => `${k.id}:${seen[k.id].size}`);
   check("問題の数：全部で300通り以上・使われた例のほかは12通り以上・どの種類も練習の5問ぶん以上（考え帳の練習は1種類だけで5問。CodeRabbit iken-map#1。好きなだけ遊んでも同じ問題が続かない。game-dev.md F6）", total >= 300 && few.length === 0 && seen["j-rei"].size === G.JIREI.length, `${total}通り ${few.join(",")}`);
-  check("問題：種類は13（やさしい5・ふつう4・むずかしい4）", G.KINDS.length === 13 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "5,4,4");
+  check("問題：種類は15（やさしい5・ふつう4・むずかしい6。むずかしい2つは 2026-12-28 から）", G.KINDS.length === 15 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "5,4,6" && G.kindsOf(2, "2026-12-27").length === 4 && G.kindsOf(2, "2026-12-28").length === 6);
+{ const addDay = (k, n) => new Date(Date.parse(k) + n * 864e5).toISOString().slice(0, 10);
+  // 2026-12-28 より前の日には、足した種類（g-sm・q-three）が出ない（過去の日の問題を変えない）
+  let early = 0, later = new Set(); for (let i = 0; i < 400; i++) { const d = addDay("2026-11-01", i), ks = [...G.dailyTags(d), ...G.hardTags(d)].map((t) => t.split("|")[0]); if (d < "2026-12-28") early += ks.filter((k) => k === "g-sm" || k === "q-three").length; else if (d < "2027-02-28") ks.forEach((k) => later.add(k)); }
+  check("足した種類 g-sm・q-three は 2026-12-28 より前の日に出ず、そのあとふた月で両方出る", early === 0 && later.has("g-sm") && later.has("q-three"), `前 ${early}・後 ${[...later].filter((k) => k === "g-sm" || k === "q-three")}`); }
   const g2 = new Set(G.KINDS.flatMap((k) => [...Array(200)].map((_, j) => G.make(`${k.id}|g${j}`).grp)).filter(Boolean));
   check("2段目の答えは「人数の多いグループだけで決まる」と「思いの強さが票に出ない」の2つが出る", g2.has("tasu") && g2.has("tsuyo") && g2.size === 2, [...g2].join());
   const longWhy = [], longLook = [], longOpt = [];
@@ -101,13 +107,14 @@ const rowsOf = (v) => v.replace(/^\d+:/, "").split("/").map((x) => { const p = x
 }
 {
   // 今日の5問・上級の組み方（3年分）
-  const bad = [], cover = new Set(); let sameAsPrev = 0, prev = "";
+  const bad = [], cover = new Set(); let sameAsPrev = 0, prev = "", prevHk = [];
   const d0 = Date.parse("2026-11-30");
   for (let i = 0; i < 365 * 3; i++) {
     const d = new Date(d0 + i * 864e5).toISOString().slice(0, 10), dl = G.dailyTags(d), hl = G.hardTags(d);
     const dk = dl.map((t) => t.split("|")[0]), hk = hl.map((t) => t.split("|")[0]);
     if (dl.length !== 5 || new Set(dk).size !== 5 || dk.map((k) => G.BY[k].lv).join() !== "0,0,1,1,2") bad.push(d + " 今日");
-    if (hl.length !== 3 || new Set(hk).size !== 3 || hk.some((k) => G.BY[k].lv !== 2) || hk.includes(dk[4])) bad.push(d + " 上級");
+    if (hl.length !== 3 || new Set(hk).size !== 3 || hk.some((k) => G.BY[k].lv !== 2) || hk.includes(dk[4]) || (d > "2026-12-28" && prevHk.some((k) => hk.includes(k)))) bad.push(d + " 上級");
+    prevHk = hk;
     if (JSON.stringify(dl) !== JSON.stringify(G.dailyTags(d))) bad.push(d + " 同じにならない");
     if ([...dl, ...hl].some((t) => !G.make(t))) bad.push(d + " 作れない");
     if (dk.join() === prev) sameAsPrev++; prev = dk.join();
