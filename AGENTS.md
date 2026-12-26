@@ -13,7 +13,7 @@ Claude Code のクラウドセッションでは `.claude/settings.json` のフ�
 ## push する前の確認
 
 ```bash
-node qa/run.mjs   # 問題（13種類×3000問：答えを別に書いた決め方で確かめる）・町の話し合いの進み方・今日の回と上級（3年分）・とことん・通しで遊ぶ・続きから・復習・幅320px・PWA・引き継ぎ・見やすさ（CI の QA と同じ）
+node qa/run.mjs   # 問題（15種類×3000問：答えを別に書いた決め方で確かめる）・町の話し合いの進み方・今日の回と上級（3年分）・とことん・通しで遊ぶ・続きから・復習・幅320px・PWA・引き継ぎ・見やすさ（CI の QA と同じ）
 ```
 
 ## このリポジトリの決まり
@@ -41,3 +41,4 @@ node qa/run.mjs   # 問題（13種類×3000問：答えを別に書いた決め�
 - PR の作り方・マージの仕方は satou-aaaaa/shared-workflows の `routines/pr.md`、全体のきまりは `routines/common.md` に従う。
 - CI の部品は shared-workflows の共通部品を呼ぶ。リポジトリ側の .github/workflows には呼び出しと設定値だけを書く。
 - Claude 以外の AI・人が作業するときは、shared-workflows の `routines/tool-map.md` と `routines/without-claude.md` を読む。
+- 2026-12-28 から上級の種類は前の日と重ならないよう回して選ぶ（`hardPick`。上級が4種類では必ず重なるので、2026-12-28 から g-sm・q-three を足して6種類にした（ページの表と決まりの問い方を変えただけで新しい事実は無い）。今日のむずかしい1問は上級の3種類のほかから選ぶ）。それより前の日の問題は変えない。QA が3年分で見る。
